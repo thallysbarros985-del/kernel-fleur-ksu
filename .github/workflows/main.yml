@@ -14,16 +14,14 @@ jobs:
 
       - name: Clonar código-fonte do Kernel (fleur)
         run: |
-          git clone --depth=1 https://github.com/in1tialford/android_kernel_xiaomi_fleur kernel
+          git clone --depth=1 https://github.com kernel
           cd kernel
           echo "Versão do Kernel detectada no Makefile:"
           head -n 5 Makefile
 
       - name: Baixar Toolchain (Clang + GCC)
         run: |
-          mkdir -p toolchain/clang toolchain/gcc64 toolchain/gcc32
-          wget -q https://googlesource.com -O clang.tar.gz
-          tar -xf clang.tar.gz -C toolchain/clang
+          git clone --depth=1 https://gitlab.com -b 12 toolchain/clang
           git clone --depth=1 https://github.com toolchain/gcc64
           git clone --depth=1 https://github.com toolchain/gcc32
 
