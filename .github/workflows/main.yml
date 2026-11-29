@@ -30,7 +30,10 @@ jobs:
       - name: Integrar KernelSU Next
         run: |
           cd kernel
+          # Limpa resquicios de KernelSU antigo para evitar erro no Kconfig
           rm -rf KernelSU drivers/kernelsu
+          sed -i '/kernelsu/d' drivers/Kconfig
+          sed -i '/kernelsu/d' drivers/Makefile
           RAW="https://githubusercontent.com"
           curl -LSs "$RAW/KernelSU-Next/KernelSU-Next/legacy/kernel/setup.sh" | bash -s legacy
 
@@ -86,4 +89,3 @@ jobs:
         with:
           name: KernelSU-Next-RedmiNote11S-fleur
           path: KernelSU-Next-RedmiNote11S-fleur.zip
-          
