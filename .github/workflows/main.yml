@@ -7,29 +7,32 @@ jobs:
   build:
     runs-on: ubuntu-22.04
     steps:
-      - name: Instalar dependências do sistema
+      - name: Instalar dependencias do sistema
         run: |
           sudo apt-get update
           sudo apt-get install -y bc bison build-essential ccache curl flex git gnupg gperf imagemagick libelf-dev liblz4-tool libncurses5-dev libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush rsync schedtool squashfs-tools xsltproc zip zlib1g-dev python3 python-is-python3 cpio wget
 
-      - name: Clonar código-fonte do Kernel (fleur)
+      - name: Clonar codigo-fonte do Kernel (fleur)
         run: |
-          git clone --depth=1 https://github.com kernel
+          GH="https://github.com"
+          git clone --depth=1 "$GH/in1tialford/android_kernel_xiaomi_fleur" kernel
           cd kernel
-          echo "Versão do Kernel detectada no Makefile:"
           head -n 5 Makefile
 
       - name: Baixar Toolchain (Clang + GCC)
         run: |
-          git clone --depth=1 https://gitlab.com -b 12 toolchain/clang
-          git clone --depth=1 https://github.com toolchain/gcc64
-          git clone --depth=1 https://github.com toolchain/gcc32
+          GH="https://github.com"
+          GL="https://gitlab.com"
+          git clone --depth=1 "$GL/ThankYouMario/android_prebuilts_clang-standalone" -b 12 toolchain/clang
+          git clone --depth=1 "$GH/LineageOS/android_prebuilts_gcc_linux-x86_aarch64_aarch64-linux-android-4.9" toolchain/gcc64
+          git clone --depth=1 "$GH/LineageOS/android_prebuilts_gcc_linux-x86_arm_arm-linux-androideabi-4.9" toolchain/gcc32
 
       - name: Integrar KernelSU Next
         run: |
           cd kernel
           rm -rf KernelSU drivers/kernelsu
-          curl -LSs "https://githubusercontent.com" | bash -s legacy
+          RAW="https://githubusercontent.com"
+          curl -LSs "$RAW/KernelSU-Next/KernelSU-Next/legacy/kernel/setup.sh" | bash -s legacy
 
       - name: Configurar defconfig e ativar KernelSU
         run: |
@@ -40,9 +43,7 @@ jobs:
           else
             DEFCONFIG=$(ls arch/arm64/configs/ | grep -E "fleur|mt6781" | head -n 1)
           fi
-          echo "Usando defconfig: $DEFCONFIG"
           echo "DEFCONFIG=$DEFCONFIG" >> $GITHUB_ENV
-          
           echo "CONFIG_KSU=y" >> arch/arm64/configs/$DEFCONFIG
           echo "CONFIG_KSU_SYSCALL_TABLE_HOOK=y" >> arch/arm64/configs/$DEFCONFIG
           echo "CONFIG_KSU_MANUAL_HOOK=n" >> arch/arm64/configs/$DEFCONFIG
@@ -54,7 +55,6 @@ jobs:
           export ARCH=arm64
           export SUBARCH=arm64
           export PATH="$GITHUB_WORKSPACE/toolchain/clang/bin:$GITHUB_WORKSPACE/toolchain/gcc64/bin:$GITHUB_WORKSPACE/toolchain/gcc32/bin:$PATH"
-          
           make O=out ARCH=arm64 $DEFCONFIG
           make -j$(nproc --all) O=out ARCH=arm64 \
             CC=clang \
@@ -64,14 +64,14 @@ jobs:
 
       - name: Empacotar no AnyKernel3
         run: |
-          git clone --depth=1 https://github.com AnyKernel3
+          GH="https://github.com"
+          git clone --depth=1 "$GH/osm0sis/AnyKernel3" AnyKernel3
           cd AnyKernel3
           rm -rf .git README.md
           sed -i 's/device.name1=maguro/device.name1=fleur/g' anykernel.sh
           sed -i 's/device.name2=toro/device.name2=miel/g' anykernel.sh
           sed -i 's/block=\/dev\/block\/platform\/omap\/omap_hsmmc.0\/by-name\/boot;/block=auto;/g' anykernel.sh
           sed -i 's/is_slot_device=0;/is_slot_device=auto;/g' anykernel.sh
-          
           if [ -f ../kernel/out/arch/arm64/boot/Image.gz-dtb ]; then
             cp ../kernel/out/arch/arm64/boot/Image.gz-dtb .
           elif [ -f ../kernel/out/arch/arm64/boot/Image.gz ]; then
@@ -79,7 +79,6 @@ jobs:
           else
             cp ../kernel/out/arch/arm64/boot/Image .
           fi
-          
           zip -r9 ../KernelSU-Next-RedmiNote11S-fleur.zip *
 
       - name: Disponibilizar ZIP para download
@@ -87,3 +86,4 @@ jobs:
         with:
           name: KernelSU-Next-RedmiNote11S-fleur
           path: KernelSU-Next-RedmiNote11S-fleur.zip
+          
